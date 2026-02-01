@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Audio Player Editor (Genially)</title>
+
+<style>
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+
+body {
+  margin: 0;
+  background: #0f0f0f;
+  color: #fff;
+}
+
+#EDITOR {
+  display: grid;
+  grid-template-columns: 320px 1fr 420px;
+  height: 100vh;
+}
+
+.panel {
+  padding: 16px;
+  overflow: auto;
+}
+
+.controls {
+  background: #1b1b1b;
+}
+
+.controls label {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.controls input,
+.controls textarea,
+.controls select,
+.controls button {
+  width: 100%;
+  margin-top: 6px;
+  background: #111;
+  color: #fff;
+  border: 1px solid #333;
+  padding: 6px;
+}
+
+.controls button {
+  cursor: pointer;
+  background: #333;
+}
+
+.preview {
+  background: #000;
+}
+
+.preview iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+}
+
+.export {
+  background: #1b1b1b;
+}
+
+.export textarea {
+  width: 100%;
+  height: calc(100% - 40px);
+  background: #000;
+  color: #0f0;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="EDITOR">
+
+  <!-- НАСТРОЙКИ -->
+  <div class="panel controls">
+    <h2>Audio Player Editor</h2>
+
+    <label>
+      Language
+      <select id="lang">
+        <option value="ru">RU</option>
+        <option value="en">EN</option>
+      </select>
+    </label>
+
+    <label>
+      Primary color
+      <input type="color" id="primary" value="#ffffff">
+    </label>
+
+    <label>
+      Accent color
+      <input type="color" id="accent" value="#4aa3ff">
+    </label>
+
+    <label>
+      Cover image URL
+      <input id="cover" placeholder="https://...">
+    </label>
+
+    <label>
+      Tracks (RAW mp3 links, one per line)
+      <textarea id="tracks" placeholder="https://raw.githubusercontent.com/.../track.mp3"></textarea>
+    </label>
+
+    <button id="update">Update preview</button>
+  </div>
+
+  <!-- ПРЕДПРОСМОТР -->
+  <div class="panel preview">
+    <iframe id="preview"></iframe>
+  </div>
+
+  <!-- ЭКСПОРТ -->
+  <div class="panel export">
+    <button id="export">Get Genially code</button>
+    <textarea id="output"></textarea>
+  </div>
+
+</div>
+
+<script>
+/* ================= TEXTS ================= */
+
+const TEXTS = {
+  ru: { play: "▶", pause: "⏸" },
+  en: { play: "▶", pause: "⏸" }
+};
+
+/* ================= PLAYER TEMPLATE ================= */
+
+function generatePlayerHTML(cfg) {
+return `
+<div id="FX_ROOT">
+<style>
+#FX_ROOT {
+  background: transparent;
+}
+.audio-player {
+  width: 260px;
+  text-align: center;
+  color: ${cfg.primary};
+}
+.audio-player img {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 25px ${cfg.accent};
+}
+.controls {
+  margin-top: 10px;
+}
+.controls button {
+  background: none;
+  border: none;
+  color: ${cfg.primary};
+  font-size: 26px;
+  cursor: pointer;
+}
+.progress {
+  height: 4px;
+  background: rgba(255,255,255,.2);
+  margin: 12px 0;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: ${cfg.accent};
+}
+</style>
+
+<div class="audio-player">
+  <img src="${cfg.cover || ''}">
+  <div class="progress"><span></span></div>
+  <div class="controls">
+    <button id="prev">⏮</button>
+    <button id="play">▶</button>
+    <button id="next">⏭</button>
+  </div>
+</div>
+
+<script>
+const tracks = ${JSON.stringify(cfg.tracks)};
+let index = 0;
+const audio = new Audio(tracks[0]);
+const playBtn = document.getElementById('play');
+const progress = document.querySelector('.progress span');
+
+playBtn.onclick = () => {
+  if (audio.paused) {
+    audio.play();
+    playBtn.textContent = '⏸';
+  } else {
+    audio.pause();
+    playBtn.textContent = '▶';
+  }
+};
+
+audio.ontimeupdate = () => {
+  progress.style.width = (audio.currentTime / audio.duration * 100 || 0) + '%';
+};
+
+document.getElementById('next').onclick = () => {
+  index = (index + 1) % tracks.length;
+  audio.src = tracks[index];
+  audio.play();
+};
+
+document.getElementById('prev').onclick = () => {
+  index = (index - 1 + tracks.length) % tracks.length;
+  audio.src = tracks[index];
+  audio.play();
+};
+<\/script>
+</div>`;
+}
+
+/* ================= EDITOR LOGIC ================= */
+
+const preview = document.getElementById('preview');
+
+function getConfig() {
+  return {
+    lang: lang.value,
+    primary: primary.value,
+    accent: accent.value,
+    cover: cover.value,
+    tracks: tracks.value.split('\n').filter(Boolean)
+  };
+}
+
+update.onclick = () => {
+  preview.srcdoc = generatePlayerHTML(getConfig());
+};
+
+export.onclick = () => {
+  output.value = generatePlayerHTML(getConfig());
+  output.select();
+  document.execCommand('copy');
+};
+</script>
+
+</body>
+</html>
