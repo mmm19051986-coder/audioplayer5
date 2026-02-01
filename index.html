@@ -85,14 +85,6 @@ body {
     <h2>Audio Player Editor</h2>
 
     <label>
-      Language
-      <select id="lang">
-        <option value="ru">RU</option>
-        <option value="en">EN</option>
-      </select>
-    </label>
-
-    <label>
       Primary color
       <input type="color" id="primary" value="#ffffff">
     </label>
@@ -129,37 +121,44 @@ body {
 </div>
 
 <script>
-/* ================= TEXTS ================= */
-
-const TEXTS = {
-  ru: { play: "▶", pause: "⏸" },
-  en: { play: "▶", pause: "⏸" }
-};
-
-/* ================= PLAYER TEMPLATE ================= */
+/* ========= PLAYER TEMPLATE ========= */
 
 function generatePlayerHTML(cfg) {
+
+if (!cfg.tracks.length) {
+  return `
+<div id="FX_ROOT">
+  <style>
+    #FX_ROOT { color:#888; font-family:Arial; }
+  </style>
+  <div>Please add at least one audio track</div>
+</div>`;
+}
+
 return `
 <div id="FX_ROOT">
 <style>
-#FX_ROOT {
-  background: transparent;
-}
+#FX_ROOT { background: transparent; }
+
 .audio-player {
   width: 260px;
   text-align: center;
   color: ${cfg.primary};
 }
+
 .audio-player img {
   width: 180px;
   height: 180px;
   border-radius: 50%;
   object-fit: cover;
+  background: #222;
   box-shadow: 0 0 25px ${cfg.accent};
 }
+
 .controls {
   margin-top: 10px;
 }
+
 .controls button {
   background: none;
   border: none;
@@ -167,11 +166,13 @@ return `
   font-size: 26px;
   cursor: pointer;
 }
+
 .progress {
   height: 4px;
   background: rgba(255,255,255,.2);
   margin: 12px 0;
 }
+
 .progress span {
   display: block;
   height: 100%;
@@ -181,7 +182,7 @@ return `
 </style>
 
 <div class="audio-player">
-  <img src="${cfg.cover || ''}">
+  <img src="${cfg.cover || ''}" onerror="this.style.display='none'">
   <div class="progress"><span></span></div>
   <div class="controls">
     <button id="prev">⏮</button>
@@ -193,7 +194,9 @@ return `
 <script>
 const tracks = ${JSON.stringify(cfg.tracks)};
 let index = 0;
-const audio = new Audio(tracks[0]);
+const audio = new Audio();
+audio.src = tracks[index];
+
 const playBtn = document.getElementById('play');
 const progress = document.querySelector('.progress span');
 
@@ -208,7 +211,8 @@ playBtn.onclick = () => {
 };
 
 audio.ontimeupdate = () => {
-  progress.style.width = (audio.currentTime / audio.duration * 100 || 0) + '%';
+  if (audio.duration)
+    progress.style.width = (audio.currentTime / audio.duration * 100) + '%';
 };
 
 document.getElementById('next').onclick = () => {
@@ -226,17 +230,16 @@ document.getElementById('prev').onclick = () => {
 </div>`;
 }
 
-/* ================= EDITOR LOGIC ================= */
+/* ========= EDITOR ========= */
 
 const preview = document.getElementById('preview');
 
 function getConfig() {
   return {
-    lang: lang.value,
     primary: primary.value,
     accent: accent.value,
     cover: cover.value,
-    tracks: tracks.value.split('\n').filter(Boolean)
+    tracks: tracks.value.split('\n').map(s => s.trim()).filter(Boolean)
   };
 }
 
@@ -247,7 +250,6 @@ update.onclick = () => {
 export.onclick = () => {
   output.value = generatePlayerHTML(getConfig());
   output.select();
-  document.execCommand('copy');
 };
 </script>
 
